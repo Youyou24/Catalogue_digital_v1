@@ -1,0 +1,124 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Langage {
+  langage_id Int    @id @default(autoincrement())
+  name       String @db.VarChar(100)
+  code       String @default("FR") @db.VarChar(10)
+
+  catalogue_headers   CatalogueHeader[]
+  object_translations ObjectHasLangage[]
+
+  @@map("LANGAGE")
+}
+
+model Image {
+  image_id Int    @id @default(autoincrement())
+  name     String @db.VarChar(255)
+  storage  String @db.VarChar(255)
+
+  object_images ObjectHasImage[]
+
+  @@map("IMAGE")
+}
+
+model Gamme {
+  gamme_id Int     @id @default(autoincrement())
+  name     String  @db.VarChar(255)
+  actif    Boolean @default(true)
+  ordre    Int?
+  logo     String? @db.VarChar(255)
+
+  produits          Produit[]
+  catalogue_details CatalogueDetail[]
+
+  @@map("GAMME")
+}
+
+model Groupe {
+  groupe_id  Int     @id @default(autoincrement())
+  groupename String  @db.VarChar(255)
+  actif      Boolean @default(true)
+  ordre      Int?
+
+  produits Produit[] @relation("GroupeProduits")
+
+  @@map("GROUPE")
+}
+
+model Produit {
+  produit_id Int     @id @default(autoincrement())
+  name       String  @db.VarChar(255)
+  code       String  @db.VarChar(50)
+  colisage   String? @db.VarChar(50)
+  dosage     String? @db.VarChar(50)
+  gamme_id   Int?
+  groupe_id  Int?
+  actif      Boolean @default(true)
+  ordre      Int?
+  photo      String? @db.VarChar(255)
+
+  gamme             Gamme?            @relation(fields: [gamme_id], references: [gamme_id])
+  groupe            Groupe?           @relation("GroupeProduits", fields: [groupe_id], references: [groupe_id])
+  catalogue_details CatalogueDetail[]
+  object_has_images ObjectHasImage[] @relation("ProduitImages")
+
+  @@map("PRODUIT")
+}
+
+model CatalogueHeader {
+  catalogue_header_id Int    @id @default(autoincrement())
+  name                String @db.VarChar(255)
+  langage_id          Int
+  ordre               Int?
+
+  langage           Langage           @relation(fields: [langage_id], references: [langage_id])
+  catalogue_details CatalogueDetail[]
+
+  @@map("CATALOGUE_HEADER")
+}
+
+model CatalogueDetail {
+  catalogue_detail_id Int  @id @default(autoincrement())
+  catalogue_header_id Int
+  produit_id          Int?
+  gamme_id            Int?
+  ordre               Int?
+
+  catalogue_header CatalogueHeader @relation(fields: [catalogue_header_id], references: [catalogue_header_id])
+  produit          Produit?        @relation(fields: [produit_id], references: [produit_id])
+  gamme            Gamme?          @relation(fields: [gamme_id], references: [gamme_id])
+
+  @@map("CATALOGUE_DETAIL")
+}
+
+model ObjectHasLangage {
+  object_has_langage_id Int    @id @default(autoincrement())
+  langage_id            Int
+  object_id             Int
+  type_object           String @db.VarChar(50)
+  designation           String @db.VarChar(255)
+
+  langage Langage @relation(fields: [langage_id], references: [langage_id])
+
+  @@map("OBJECT_HAS_LANGAGE")
+}
+
+model ObjectHasImage {
+  object_has_image_id Int    @id @default(autoincrement())
+  image_id            Int
+  object_id           Int
+  type_object         String @db.VarChar(50)
+
+  // Relations
+  image   Image  @relation(fields: [image_id], references: [image_id])
+  produit Produit? @relation(fields: [object_id], references: [produit_id])
+
+  @@map("OBJECT_HAS_IMAGE")
+}
